@@ -308,7 +308,7 @@ export async function handleApi(request, env, fetcher = fetch) {
           {
             method,
             headers,
-            redirect: 'error',
+            redirect: 'manual',
             signal: AbortSignal.timeout(10000),
             ...(body !== undefined
               ? { body: JSON.stringify(body) }
