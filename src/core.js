@@ -73,3 +73,68 @@ const markdown=p=>{
 const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,buildBrief,scoreMatch,markdown};
 if(typeof module!=='undefined')module.exports=core;else root.BriefCore=core;
 })(typeof window!=='undefined'?window:globalThis);
+
+
+const ASSIST_TEMPLATES={
+ goal:{
+  prompts:[
+   'Masalah apa yang paling sering terjadi dengan identitas saat ini?',
+   'Perubahan apa yang ingin dirasakan calon klien dalam 6-12 bulan ke depan?',
+   'Apakah ada momen spesifik (launch, rebrand, ekspansi) yang memicu kebutuhan ini?'
+  ],
+  examples:[
+   'Brand sering dikira usaha kecil atau kurang kredibel saat pitching ke klien. Kami ingin tampil lebih tepercaya.',
+   'Produk sudah punya pelanggan tetap, tetapi tampilan lama tidak lagi mewakili kualitas dan target pasar baru.'
+  ]
+ },
+ audience:{
+  prompts:[
+   'Siapa yang paling sering membeli atau memakai produk atau jasa Anda?',
+   'Di mana biasanya mereka pertama kali mengenal brand Anda?',
+   'Apa pertimbangan utama mereka sebelum memutuskan membeli?'
+  ],
+  examples:[
+   'Profesional muda usia 25-38 tahun yang mencari solusi praktis dan tepercaya lewat media sosial dan website.',
+   'Pemilik UMKM yang membutuhkan partner produksi cepat, harga transparan, dan komunikasi yang ramah.'
+  ]
+ },
+ value:{
+  prompts:[
+   'Apa bukti nyata yang membedakan Anda dari kompetitor?',
+   'Mengapa pelanggan lama memilih bertahan di brand Anda?',
+   'Keunggulan apa yang paling sulit ditiru pesaing?'
+  ],
+  examples:[
+   'Pengerjaan presisi, standar kualitas konsisten, dan layanan konsultasi langsung tanpa perantara.',
+   'Proses pemesanan transparan dengan dokumentasi yang rapi di setiap tahap.'
+  ]
+ },
+ governance:{
+  prompts:[
+   'Siapa satu orang yang berwenang memberi keputusan final?',
+   'Siapa saja yang perlu dilibatkan untuk memberi masukan sebelum final?',
+   'Berapa lama biasanya waktu yang dibutuhkan untuk persetujuan internal?'
+  ],
+  examples:[
+   'Keputusan final ada pada Founder; tim internal memberi masukan awal maksimal 2 hari kerja.',
+   'Persetujuan dilakukan oleh PIC yang ditunjuk setelah review bersama.'
+  ]
+ }
+};
+const assistQuestion=(q,choiceIndex,currentNote)=>{
+ const tpl=ASSIST_TEMPLATES[q?.id];
+ const opt=q?.options?.[choiceIndex];
+ const fallbackPrompts=[
+  'Apa alasan utama Anda memilih "'+(opt?.[0]||'arah ini')+'"?',
+  'Ada contoh situasi atau batasan penting yang perlu diketahui desainer?'
+ ];
+ const suggestion=(currentNote||'').trim()
+  ? currentNote.trim()
+  : (tpl?tpl.examples[0]:(opt?'Prioritas utama kami: '+opt[0]+' — '+opt[1]:'Jelaskan singkat prioritas utama Anda pada poin ini.'));
+ return {
+  mode:'local-prototype',
+  prompts:tpl?tpl.prompts:fallbackPrompts,
+  examples:tpl?tpl.examples:[suggestion],
+  suggestion
+ };
+};
