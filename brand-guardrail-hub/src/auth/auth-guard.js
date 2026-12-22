@@ -3,7 +3,7 @@ const AUTH_STORAGE_KEY = "brand_guardrail_hub_admin_session_v1";
 // Default demo credentials (SHA-256 of "herodeco-admin-2026")
 // Ganti hash ini sebelum deploy produksi!
 const DEFAULT_ADMIN_USER = "admin";
-const DEFAULT_PASS_HASH = "e7a2b5f8c1d4e6a9b2c5d8f1a4b7c0e3d6f9a2b5c8e1f4a7b0d3e6f9a2c5e8b1";
+const DEFAULT_PASS_HASH = "9b5cd66f0373dfbafc737cf4b43c603a7a6feb917f22845946bcb705968f4491";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 jam
 
 export async function sha256Hex(text) {
