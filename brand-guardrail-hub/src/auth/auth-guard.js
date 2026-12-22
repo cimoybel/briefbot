@@ -1,7 +1,9 @@
 const AUTH_STORAGE_KEY = "brand_guardrail_hub_admin_session_v1";
 
-// Default demo credentials (SHA-256 of "herodeco-admin-2026")
-// Ganti hash ini sebelum deploy produksi!
+// Kredensial sementara untuk akses cepat:
+// Username: admin
+// Password: herodeco-admin-2026
+// Ganti DEFAULT_PASS_HASH sebelum dipakai publik/produksi.
 const DEFAULT_ADMIN_USER = "admin";
 const DEFAULT_PASS_HASH = "9b5cd66f0373dfbafc737cf4b43c603a7a6feb917f22845946bcb705968f4491";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 jam

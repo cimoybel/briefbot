@@ -2,6 +2,7 @@ import { getState, recordClientFeedback } from "../storage/local-adapter.js";
 
 const projectTitle = document.getElementById("projectTitle");
 const metaInfo = document.getElementById("metaInfo");
+const briefLockBox = document.getElementById("briefLockBox");
 const monoToggle = document.getElementById("monoToggle");
 const regenBtn = document.getElementById("regenBtn");
 const cardsEl = document.getElementById("cards");
@@ -47,12 +48,38 @@ function buildVariants(state, count = 3) {
   });
 }
 
+function renderBriefLock(state) {
+  if (!briefLockBox) return;
+  const bl = state.brief_lock;
+  if (!bl) {
+    briefLockBox.style.display = "none";
+    return;
+  }
+  const list = (arr) => (Array.isArray(arr) && arr.length ? arr.join(", ") : "-");
+  briefLockBox.innerHTML = `
+    <h2>
+      <span>Brief Lock (Acuan Penilaian)</span>
+      <span class="tag">Dikunci: ${bl.approved_at || "-"}</span>
+    </h2>
+    <div class="brief-grid">
+      <div class="brief-item"><strong>Tujuan</strong>${bl.objective || "-"}</div>
+      <div class="brief-item"><strong>Audiens</strong>${bl.audience || "-"}</div>
+      <div class="brief-item"><strong>In Scope</strong>${list(bl.in_scope)}</div>
+      <div class="brief-item"><strong>Out of Scope</strong>${list(bl.out_of_scope)}</div>
+      <div class="brief-item"><strong>Do's</strong>${list(bl.dos)}</div>
+      <div class="brief-item"><strong>Don'ts</strong>${list(bl.donts)}</div>
+    </div>
+  `;
+}
+
 function render() {
   if (!currentState) return;
   const mono = monoToggle?.checked;
 
   projectTitle.textContent = `Review Identitas — ${currentState.project_name || currentState.project_id}`;
   metaInfo.textContent = `Mode: ${currentState.review_mode} | Versi: v${currentState.config_version} | Batas Revisi: ${currentState.revision_limit}`;
+
+  renderBriefLock(currentState);
 
   if (regenBtn) {
     regenBtn.disabled = currentState.review_mode === "locked_guardrail";

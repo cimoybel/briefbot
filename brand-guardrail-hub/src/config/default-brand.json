@@ -4,6 +4,29 @@
   "config_version": 1,
   "review_mode": "controlled_random",
   "revision_limit": 2,
+  "brief_lock": {
+    "objective": "Identitas visual yang hangat, menggugah selera, dan mudah dikenali lintas generasi untuk oleh-oleh spikoe khas Gresik.",
+    "audience": "Keluarga, pembeli gifting/hantaran, dan pecinta kue tradisional-modern.",
+    "in_scope": [
+      "Logo (wordmark/emblem/combination)",
+      "Palet warna utama & sekunder",
+      "Panduan tipografi dasar"
+    ],
+    "out_of_scope": [
+      "Foto produk",
+      "Pembuatan website",
+      "Konten iklan berbayar"
+    ],
+    "dos": [
+      "Siluet bersih & terbaca di stiker kecil",
+      "Nuansa heritage hangat"
+    ],
+    "donts": [
+      "Ornamen terlalu rumit",
+      "Warna neon/kontras rendah"
+    ],
+    "approved_at": "2026-12-22"
+  },
   "guardrails": {
     "logo_types": [
       "wordmark",

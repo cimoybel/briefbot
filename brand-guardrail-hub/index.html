@@ -7,6 +7,11 @@
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; background: #f7f3eb; color: #241914; }
     header, main { max-width: 960px; margin: auto; padding: 20px; }
+    .brief-lock { background: #fff; border: 1px solid #e5ddd0; border-left: 4px solid #4a2c1d; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; font-size: 13px; }
+    .brief-lock h2 { margin: 0 0 8px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .brief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .brief-item strong { display: block; font-size: 12px; opacity: 0.7; margin-bottom: 2px; }
+    .tag { font-size: 11px; background: #f3ece2; color: #4a2c1d; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
     .card { background: #fff; border: 1px solid #e5ddd0; border-radius: 12px; padding: 16px; }
     .preview-box { height: 140px; display: grid; place-items: center; border-radius: 8px; border: 1px dashed #d6cbbd; margin-bottom: 12px; }
@@ -24,6 +29,7 @@
     <a href="./admin.html">Buka Admin Dashboard</a>
   </header>
   <main>
+    <section id="briefLockBox" class="brief-lock"></section>
     <div class="row" style="margin-bottom:16px;">
       <label><input type="checkbox" id="monoToggle" /> Mode Monokrom (Uji Bentuk &amp; Skala)</label>
       <button id="regenBtn" type="button">Acak Terkontrol (Sesuai Guardrail)</button>
