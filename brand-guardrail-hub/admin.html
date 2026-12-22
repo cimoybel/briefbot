@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Dashboard — Brand Guardrail Hub</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #1a1d21; }
+    .wrap { max-width: 1040px; margin: auto; padding: 20px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+    .kpi, .panel { background: #fff; border: 1px solid #e2e6ec; border-radius: 12px; padding: 16px; }
+    .kpi strong { display: block; font-size: 24px; margin-top: 6px; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eceff4; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    button { padding: 8px 14px; border-radius: 8px; border: 0; background: #111827; color: #fff; cursor: pointer; }
+    button.secondary { background: #e5e7eb; color: #111827; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h1 style="margin:0;font-size:20px;">Admin Dashboard &amp; Guardrail Editor</h1>
+      <a href="./index.html">Lihat Client Review</a>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi"><span>Total User</span><strong id="kpiUsers">0</strong></div>
+      <div class="kpi"><span>Total Project</span><strong id="kpiProjects">0</strong></div>
+      <div class="kpi"><span>Total Update</span><strong id="kpiUpdates">0</strong></div>
+      <div class="kpi"><span>Approval</span><strong id="kpiApprovals">0</strong></div>
+    </section>
+
+    <section class="panel" style="margin-bottom:16px;">
+      <h2 style="margin-top:0;font-size:16px;">Update Guardrail Aktif</h2>
+      <form id="configForm" class="form-grid">
+        <label>Jenis Logo (pisah koma)
+          <input name="logo_types" value="wordmark, emblem, combination" />
+        </label>
+        <label>Font Diizinkan (pisah koma)
+          <input name="fonts" value="Fraunces, Plus Jakarta Sans" />
+        </label>
+        <label>Mode Review
+          <select name="review_mode">
+            <option value="controlled_random">controlled_random</option>
+            <option value="locked_guardrail">locked_guardrail</option>
+          </select>
+        </label>
+        <label>Warna Utama
+          <input type="color" name="primary" value="#4A2C1D" />
+        </label>
+        <label>Warna Sekunder
+          <input type="color" name="secondary" value="#D99B26" />
+        </label>
+        <label>Batas Revisi
+          <input type="number" name="revision_limit" min="1" max="10" value="2" />
+        </label>
+      </form>
+      <div class="actions">
+        <button id="saveConfigBtn" type="button">Simpan &amp; Catat Versi</button>
+        <button id="exportJsonBtn" type="button" class="secondary">Export JSON</button>
+        <button id="exportCsvLogBtn" type="button" class="secondary">Export Log CSV</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-top:0;font-size:16px;">Audit Log Update &amp; Aktivitas</h2>
+      <table>
+        <thead>
+          <tr><th>Waktu</th><th>Versi</th><th>Perubahan</th><th>Status</th></tr>
+        </thead>
+        <tbody id="auditBody"></tbody>
+      </table>
+    </section>
+  </div>
+  <script type="module" src="./src/ui/admin-view.js"></script>
+</body>
+</html>

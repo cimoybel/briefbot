@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Client Review — Brand Guardrail Hub</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f7f3eb; color: #241914; }
+    header, main { max-width: 960px; margin: auto; padding: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: #fff; border: 1px solid #e5ddd0; border-radius: 12px; padding: 16px; }
+    .preview-box { height: 140px; display: grid; place-items: center; border-radius: 8px; border: 1px dashed #d6cbbd; margin-bottom: 12px; }
+    .small-check { font-size: 12px; opacity: 0.75; margin-top: 6px; }
+    button { cursor: pointer; padding: 8px 12px; border-radius: 8px; border: 1px solid #4a2c1d; background: #4a2c1d; color: #fff; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header class="row">
+    <div>
+      <h1 id="projectTitle" style="margin:0;font-size:20px;">Review Identitas</h1>
+      <small id="metaInfo">Mode: - | Versi: -</small>
+    </div>
+    <a href="./admin.html">Buka Admin Dashboard</a>
+  </header>
+  <main>
+    <div class="row" style="margin-bottom:16px;">
+      <label><input type="checkbox" id="monoToggle" /> Mode Monokrom (Uji Bentuk &amp; Skala)</label>
+      <button id="regenBtn" type="button">Acak Terkontrol (Sesuai Guardrail)</button>
+    </div>
+    <section id="cards" class="grid"></section>
+  </main>
+  <script type="module" src="./src/ui/client-view.js"></script>
+</body>
+</html>

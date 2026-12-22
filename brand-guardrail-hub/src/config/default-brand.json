@@ -1,0 +1,36 @@
+{
+  "project_id": "spikoe-kukus-kenari",
+  "project_name": "Spikoe Kukus Kenari",
+  "config_version": 1,
+  "review_mode": "controlled_random",
+  "revision_limit": 2,
+  "guardrails": {
+    "logo_types": [
+      "wordmark",
+      "emblem",
+      "combination"
+    ],
+    "fonts": [
+      {
+        "name": "Fraunces",
+        "role": "display"
+      },
+      {
+        "name": "Plus Jakarta Sans",
+        "role": "body"
+      }
+    ],
+    "colors": {
+      "primary": "#4A2C1D",
+      "secondary": "#D99B26",
+      "accent": "#8C4A27",
+      "neutral": "#F7F3EB"
+    }
+  },
+  "metrics": {
+    "users": 3,
+    "projects": 1,
+    "updates": 1,
+    "approvals": 0
+  }
+}
