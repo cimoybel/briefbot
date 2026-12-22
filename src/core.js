@@ -70,11 +70,6 @@ const markdown=p=>{
  buildBrief(p.answers).forEach(b=>{lines.push('## '+b.label,b.preference,b.direction,b.note?'Catatan: '+b.note:'',b.blocker?'[PERLU KONFIRMASI]':'','');});
  return lines.join('\n');
 };
-const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,buildBrief,scoreMatch,markdown};
-if(typeof module!=='undefined')module.exports=core;else root.BriefCore=core;
-})(typeof window!=='undefined'?window:globalThis);
-
-
 const ASSIST_TEMPLATES={
  goal:{
   prompts:[
@@ -138,3 +133,6 @@ const assistQuestion=(q,choiceIndex,currentNote)=>{
   suggestion
  };
 };
+const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,assistQuestion,buildBrief,scoreMatch,markdown};
+if(typeof module!=='undefined')module.exports=core;else root.BriefCore=core;
+})(typeof window!=='undefined'?window:globalThis);
