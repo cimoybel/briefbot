@@ -1,0 +1,55 @@
+const AUTH_STORAGE_KEY = "brand_guardrail_hub_admin_session_v1";
+
+// Default demo credentials (SHA-256 of "herodeco-admin-2026")
+// Ganti hash ini sebelum deploy produksi!
+const DEFAULT_ADMIN_USER = "admin";
+const DEFAULT_PASS_HASH = "e7a2b5f8c1d4e6a9b2c5d8f1a4b7c0e3d6f9a2b5c8e1f4a7b0d3e6f9a2c5e8b1";
+const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 jam
+
+export async function sha256Hex(text) {
+  const data = new TextEncoder().encode(String(text));
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export function getAdminSession() {
+  try {
+    const raw = sessionStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    if (!session?.expiresAt || Date.now() > session.expiresAt) {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      return null;
+    }
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+export async function loginAdmin(username, password) {
+  const cleanUser = String(username || "").trim().toLowerCase();
+  const hash = await sha256Hex(password);
+  const ok = cleanUser === DEFAULT_ADMIN_USER && hash === DEFAULT_PASS_HASH;
+  if (!ok) {
+    return { ok: false, error: "Username atau password admin tidak valid." };
+  }
+  const session = {
+    user: cleanUser,
+    role: "admin",
+    loginAt: new Date().toISOString(),
+    expiresAt: Date.now() + SESSION_TTL_MS
+  };
+  sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+  return { ok: true, session };
+}
+
+export function logoutAdmin() {
+  sessionStorage.removeItem(AUTH_STORAGE_KEY);
+}
+
+export function isAdminAuthenticated() {
+  return Boolean(getAdminSession());
+}

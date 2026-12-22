@@ -4,6 +4,18 @@ import {
   downloadFile,
   toCsvAuditLog
 } from "../storage/local-adapter.js";
+import {
+  getAdminSession,
+  loginAdmin,
+  logoutAdmin
+} from "../auth/auth-guard.js";
+
+const loginGate = document.getElementById("loginGate");
+const adminApp = document.getElementById("adminApp");
+const loginForm = document.getElementById("loginForm");
+const loginError = document.getElementById("loginError");
+const logoutBtn = document.getElementById("logoutBtn");
+const sessionInfo = document.getElementById("sessionInfo");
 
 const kpiUsers = document.getElementById("kpiUsers");
 const kpiProjects = document.getElementById("kpiProjects");
@@ -17,6 +29,7 @@ const exportJsonBtn = document.getElementById("exportJsonBtn");
 const exportCsvLogBtn = document.getElementById("exportCsvLogBtn");
 
 let state = null;
+let initialized = false;
 
 function parseCsvList(str) {
   return String(str || "")
@@ -55,7 +68,46 @@ function renderDashboard(s) {
   });
 }
 
+async function mountDashboard() {
+  const session = getAdminSession();
+  if (!session) {
+    loginGate.hidden = false;
+    adminApp.hidden = true;
+    return;
+  }
+  loginGate.hidden = true;
+  adminApp.hidden = false;
+  sessionInfo.textContent = `Login sebagai ${session.user} • Berlaku s/d ${new Date(session.expiresAt).toLocaleTimeString("id-ID")}`;
+
+  if (!initialized) {
+    state = await getState();
+    hydrateForm(state);
+    renderDashboard(state);
+    initialized = true;
+  }
+}
+
+loginForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  loginError.textContent = "";
+  const fd = new FormData(loginForm);
+  const res = await loginAdmin(fd.get("username"), fd.get("password"));
+  if (!res.ok) {
+    loginError.textContent = res.error;
+    return;
+  }
+  loginForm.reset();
+  await mountDashboard();
+});
+
+logoutBtn?.addEventListener("click", () => {
+  logoutAdmin();
+  initialized = false;
+  mountDashboard();
+});
+
 saveConfigBtn?.addEventListener("click", async () => {
+  if (!getAdminSession()) return mountDashboard();
   const fd = new FormData(configForm);
   const logoTypes = parseCsvList(fd.get("logo_types"));
   const fontNames = parseCsvList(fd.get("fonts"));
@@ -96,10 +148,4 @@ exportCsvLogBtn?.addEventListener("click", () => {
   );
 });
 
-async function init() {
-  state = await getState();
-  hydrateForm(state);
-  renderDashboard(state);
-}
-
-init();
+mountDashboard();
