@@ -48,7 +48,7 @@ const remote={
  cloud:true,get session(){return session},
  async init(){const r=await request('session');session=r.user?{user:r.user}:null;},
  async login(email,password){const r=await request('login',{email,password});if(!r.user)throw Error('Sesi belum terbentuk. Konfirmasi email terlebih dahulu.');session={user:r.user}},
- async signup(email,password){const r=await request('signup',{email,password});session=r.user?{user:r.user}:null;return !!r.user},
+ async signup(email,password){const r=await request('signup',{email,password});session=r.user?{user:r.user}:null;return {user:r.user||null,confirmationRequired:r.confirmationRequired===true}},
  async logout(){try{await request('logout')}finally{session=null}},
  async list(){return request('projects')},
  async client(token){return request('client',{token})},

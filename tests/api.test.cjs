@@ -52,3 +52,34 @@ test('expired refresh session returns signed-out state and clears both cookies',
  const r=await call(req('session',{}, {cookie:'__Host-bb-refresh=expired'}),env,async()=>json({error:'invalid_grant'},400));
  assert.equal(r.status,200);assert.deepEqual(await r.json(),{user:null});assert(r.headers.getSetCookie().filter(c=>c.includes('Max-Age=0')).length>=2);
 });
+
+
+test('signup with email confirmation returns a successful confirmation state without a session',async()=>{
+ const r=await call(req('signup',{email:'new@example.invalid',password:'long-password'}),env,async(url,o)=>{
+  assert.match(url,/\/auth\/v1\/signup$/);
+  assert.equal(o.redirect,'manual');
+  assert.equal(o.headers.apikey,env.SUPABASE_PUBLISHABLE_KEY);
+  return json({id:'new-user-id',email:'new@example.invalid',confirmation_sent_at:'2026-12-21T00:00:00Z'});
+ });
+ assert.equal(r.status,200);
+ assert.deepEqual(await r.json(),{user:null,confirmationRequired:true});
+ assert.equal(r.headers.getSetCookie().length,0);
+});
+
+test('signup with immediate session returns safe user and secure cookies',async()=>{
+ const r=await call(req('signup',{email:'new@example.invalid',password:'long-password'}),env,async()=>json(session));
+ assert.equal(r.status,200);
+ assert.deepEqual(await r.json(),{user:{id,email:'test@example.invalid'},confirmationRequired:false});
+ assert.equal(r.headers.getSetCookie().length,2);
+});
+
+test('signup redirect to the same app origin is treated as confirmation-required without following it',async()=>{
+ const r=await call(req('signup',{email:'new@example.invalid',password:'long-password'}),env,async(url,o)=>new Response(null,{status:303,headers:{location:origin+'/auth/callback'}}));
+ assert.equal(r.status,200);
+ assert.deepEqual(await r.json(),{user:null,confirmationRequired:true});
+});
+
+test('signup redirect to an unrelated origin is rejected',async()=>{
+ const r=await call(req('signup',{email:'new@example.invalid',password:'long-password'}),env,async()=>new Response(null,{status:302,headers:{location:'https://attacker.example/collect'}}));
+ assert.equal(r.status,502);
+});
