@@ -158,7 +158,51 @@ const quotaStatus=p=>{
  const pct=limit>0?Math.min(100,Math.round((used/limit)*100)):0;
  return {planKey,planLabel:PLAN_QUOTAS[planKey].label,limit,used,remaining,pct,exhausted:limit>0&&remaining<=0,externalAiConnected:false};
 };
-const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,assistQuestion,PLAN_QUOTAS,quotaStatus,buildBrief,scoreMatch,markdown};
+const auditBriefAgainstConcept=(answers, hard, conceptName)=>{
+ const a=answers||{};
+ const antiNote=(a.anti_pattern?.note||'').toLowerCase();
+ const antiChoice=a.anti_pattern?.choice;
+ const paletteChoice=a.palette?.choice;
+ const stressChoice=a.stress_test?.choice;
+ const items=RUBRIC.map(([id,label,weight,desc])=>{
+  let suggested=4;
+  let basis='Mengacu pada brief terkunci.';
+  let flag='ok';
+  if(id==='goal'){
+   const note=(a.goal?.note||'').trim();
+   suggested=note.length>=25?4:3;
+   basis=note?'Selaras dengan tujuan: '+note.slice(0,90):'Catatan tujuan singkat; pastikan konsep menjawab masalah utama.';
+  }else if(id==='audience'){
+   suggested=a.audience?.choice!==undefined?4:3;
+   basis='Target: '+(QUESTIONS.find(q=>q.id==='audience')?.options?.[a.audience?.choice]?.[0]||'belum jelas');
+  }else if(id==='persona'){
+   suggested=a.persona?.choice!==undefined?4:3;
+   basis='Karakter: '+(QUESTIONS.find(q=>q.id==='persona')?.options?.[a.persona?.choice]?.[0]||'belum jelas');
+  }else if(id==='palette'){
+   if(paletteChoice===3){suggested=3;basis='Palet terbuka; perlu verifikasi kontras & arah warna.'}
+   else{suggested=4;basis='Bandingkan warna desain dengan arah palet terpilih.'}
+  }else if(id==='stress_test'){
+   suggested=stressChoice!==undefined?3:3;
+   basis='Periksa keterbacaan pada ukuran kecil / media prioritas.';
+  }else if(id==='anti_pattern'){
+   if(hard==='fail'){suggested=1;flag='warn';basis='Syarat wajib/pantangan ditandai gagal (perlu perbaikan).'}
+   else if(antiChoice===3&&antiNote.length<8){suggested=2;flag='warn';basis='Pantangan khusus belum terisi lengkap.'}
+   else{suggested=4;basis='Tidak ada pelanggaran pantangan yang tercatat di audit awal.'}
+  }
+  return {id,label,weight,desc,suggested,basis,flag};
+ });
+ const weightedSum=items.reduce((acc,it)=>acc+(it.weight*(it.suggested/5)),0);
+ return {
+  mode:'rule-based-draft',
+  externalAiConnected:false,
+  conceptName:(conceptName||'').trim()||'Konsep draf',
+  suggestedScore:Math.round(weightedSum),
+  hardStatus:hard||'unverified',
+  items,
+  disclaimer:'Draf evaluasi berbasis aturan (bukan skor AI vision eksternal). Desainer tetap memverifikasi & mengunci skor final.'
+ };
+};
+const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,assistQuestion,PLAN_QUOTAS,quotaStatus,auditBriefAgainstConcept,buildBrief,scoreMatch,markdown};
 if(typeof module!=='undefined')module.exports=core;else root.BriefCore=core;
 })(typeof window!=='undefined'?window:globalThis);
 </script><script>(function(root){
@@ -279,7 +323,7 @@ function briefView(client=false){
 function matchView(){
  if(p.status!=='locked')return '<div class="panel empty"><h2>Setujui brief terlebih dulu</h2><p>Penilaian menggunakan versi brief yang terkunci.</p>'+button('editBrief','Lihat brief','primary')+'</div>';
  const result=C.scoreMatch(ratings,hard);
- return '<div class="score-layout"><section class="panel"><h2>Rubrik kesesuaian konsep</h2><p>Nilai hanya berdasarkan brief versi '+p.version+'. Skor 0 = tidak sesuai; 5 = sangat sesuai. Gunakan alasan yang dapat diperiksa.</p>'+field('concept-name','Nama konsep','Contoh: Konsep A')+C.RUBRIC.map(([id,title,weight,desc])=>'<div class="rating-row"><div><strong>'+title+' <small>('+weight+'%)</small></strong><p class="small">'+desc+'</p></div><select aria-label="Nilai '+title+'" data-rating="'+id+'"><option value="">Belum dinilai</option>'+[0,1,2,3,4,5].map(v=>'<option value="'+v+'" '+(ratings[id]?.value===v?'selected':'')+'>'+v+' / 5</option>').join('')+'</select><textarea aria-label="Alasan '+title+'" data-evidence="'+id+'" placeholder="Bukti atau alasan penilaian">'+esc(ratings[id]?.note||'')+'</textarea></div>').join('')+'<div class="field" style="margin-top:18px"><label for="hard">Syarat wajib (mis. pantangan, lockup, media)</label><select id="hard"><option value="">Belum diverifikasi</option><option value="pass" '+(hard==='pass'?'selected':'')+'>Semua terpenuhi</option><option value="fail" '+(hard==='fail'?'selected':'')+'>Ada yang tidak terpenuhi</option></select></div>'+button('saveMatch','Simpan penilaian','primary')+'</section><aside><section class="panel"><h3>Design Match</h3><div id="score-display">'+displayScore(result)+'</div><p>Skor adalah panduan diskusi, bukan bukti objektif kualitas estetika atau dasar otomatis mengenakan biaya.</p></section><section class="panel"><h3>Preview konsep</h3><div class="visual-preview" id="visual-preview">'+(previewUrl?'<img alt="Konsep yang diunggah" src="'+esc(previewUrl)+'">':'<small>Belum ada gambar</small>')+'</div><label class="small" for="image">PNG, JPEG, WebP (preview sesi saja)</label><input id="image" type="file" accept="image/png,image/jpeg,image/webp"><small>Gambar tidak diunggah ke server dan tidak dianalisis otomatis.</small></section></aside></div><section class="panel"><h2>Penilaian tersimpan</h2><div class="history">'+(p.assessments?.length?p.assessments.slice().reverse().map(a=>'<article><strong>'+esc(a.name)+' · '+a.score+'/100</strong><p>Brief v'+a.version+' · '+date(a.at)+' · '+(a.hard==='pass'?'Syarat wajib terpenuhi':'Syarat wajib belum terpenuhi')+'</p><details><summary>Lihat alasan</summary>'+C.RUBRIC.map(([id,label])=>'<p><b>'+label+':</b> '+esc(a.ratings?.[id]?.value??'-')+'/5 — '+esc(a.ratings?.[id]?.note||'')+'</p>').join('')+'</details></article>').join(''):'<p>Belum ada penilaian.</p>')+'</div></section>';
+ return '<div class="score-layout"><section class="panel"><h2>Rubrik kesesuaian konsep</h2><p>Nilai hanya berdasarkan brief versi '+p.version+'. Skor 0 = tidak sesuai; 5 = sangat sesuai. Gunakan alasan yang dapat diperiksa.</p>'+field('concept-name','Nama konsep','Contoh: Konsep A')+C.RUBRIC.map(([id,title,weight,desc])=>'<div class="rating-row"><div><strong>'+title+' <small>('+weight+'%)</small></strong><p class="small">'+desc+'</p></div><select aria-label="Nilai '+title+'" data-rating="'+id+'"><option value="">Belum dinilai</option>'+[0,1,2,3,4,5].map(v=>'<option value="'+v+'" '+(ratings[id]?.value===v?'selected':'')+'>'+v+' / 5</option>').join('')+'</select><textarea aria-label="Alasan '+title+'" data-evidence="'+id+'" placeholder="Bukti atau alasan penilaian">'+esc(ratings[id]?.note||'')+'</textarea></div>').join('')+'<div class="field" style="margin-top:18px"><label for="hard">Syarat wajib (mis. pantangan, lockup, media)</label><select id="hard"><option value="">Belum diverifikasi</option><option value="pass" '+(hard==='pass'?'selected':'')+'>Semua terpenuhi</option><option value="fail" '+(hard==='fail'?'selected':'')+'>Ada yang tidak terpenuhi</option></select></div>'+button('saveMatch','Simpan penilaian','primary')+'</section><aside><section class="panel"><h3>Design Match</h3><div id="score-display">'+displayScore(result)+'</div><p>Skor final dikunci oleh desainer. Skor adalah panduan diskusi, bukan dasar otomatis mengenakan biaya.</p></section><section class="panel"><h3>Asisten evaluasi (draf aturan)</h3><p class="small">API AI vision belum tersambung. Tombol di bawah mengisi draf awal berdasarkan brief terkunci agar Anda tidak mulai dari kosong.</p>'+button('draftAiMatch','Buat draf evaluasi','text')+'<div id="ai-draft-box"></div></section><section class="panel"><h3>Preview konsep</h3><div class="visual-preview" id="visual-preview">'+(previewUrl?'<img alt="Konsep yang diunggah" src="'+esc(previewUrl)+'">':'<small>Belum ada gambar</small>')+'</div><label class="small" for="image">PNG, JPEG, WebP (preview sesi saja)</label><input id="image" type="file" accept="image/png,image/jpeg,image/webp"><small>Gambar tidak diunggah ke server dan tidak dianalisis otomatis.</small></section></aside></div><section class="panel"><h2>Penilaian tersimpan</h2><div class="history">'+(p.assessments?.length?p.assessments.slice().reverse().map(a=>'<article><strong>'+esc(a.name)+' · '+a.score+'/100</strong><p>Brief v'+a.version+' · '+date(a.at)+' · '+(a.hard==='pass'?'Syarat wajib terpenuhi':'Syarat wajib belum terpenuhi')+'</p><details><summary>Lihat alasan</summary>'+C.RUBRIC.map(([id,label])=>'<p><b>'+label+':</b> '+esc(a.ratings?.[id]?.value??'-')+'/5 — '+esc(a.ratings?.[id]?.note||'')+'</p>').join('')+'</details></article>').join(''):'<p>Belum ada penilaian.</p>')+'</div></section>';
 }
 function displayScore(r){return '<div class="score-num">'+(r.score===null?'—':r.score)+'<small> / 100</small></div><div class="notice '+(r.eligible?'':'warning')+'">'+(r.score===null?'Lengkapi seluruh kriteria.':r.eligible?'Syarat wajib terpenuhi; diskusikan hasil rubrik.':'Belum siap: verifikasi atau perbaiki syarat wajib.')+'</div>'}
 function revisionsView(){
@@ -351,7 +395,25 @@ async function action(a,b){
  case 'exportJson':{const safe={...p};delete safe.token;delete safe.token_expires_at;delete safe.owner_id;download(filename()+'.json',JSON.stringify(safe,null,2),'application/json');break;}
  case 'exportVersion':{const v=p.approvals.find(x=>x.version===Number(b.dataset.value));if(v)download(filename()+'-v'+v.version+'.md',C.markdown({...p,version:v.version,answers:v.answers,status:'locked',approvals:[v]}),'text/markdown');break;}
  case 'print':window.print();break;
- case 'saveMatch':{const name=value('concept-name').trim(),r=C.scoreMatch(ratings,hard);if(!name||r.score===null||!hard)throw Error('Isi nama, seluruh rating, dan verifikasi syarat wajib.');if(C.RUBRIC.some(([id])=>!(ratings[id]?.note||'').trim()))throw Error('Berikan alasan untuk setiap kriteria.');updateProject(await S.assess(p.id,{name:name.slice(0,120),ratings,score:r.score,hard},p.revision_no));ratings={};hard='';conceptName='';render();notify('Penilaian tersimpan.');break;}
+ case 'draftAiMatch':{
+ const draft=C.auditBriefAgainstConcept(p.answers,hard,value('concept-name'));
+ ratings={};
+ for(const it of draft.items){
+  ratings[it.id]={value:it.suggested,note:'[Draf aturan] '+it.basis};
+ }
+ if(!hard&&draft.hardStatus==='unverified'){hard='pass';}
+ if(!S.cloud&&S.recordAssistUsage){
+  try{updateProject(await S.recordAssistUsage(p.id,'match_audit',900));}catch(e){notify(e.message);}
+ }
+ render();
+ const box=document.getElementById('ai-draft-box');
+ if(box){
+  box.innerHTML='<div class="notice"><strong>Skor draf: '+draft.suggestedScore+'/100</strong><p class="small">'+esc(draft.disclaimer)+'</p></div>';
+ }
+ notify('Draf evaluasi dimasukkan ke form. Silakan tinjau & sesuaikan sebelum simpan.');
+ break;
+}
+case 'saveMatch':{const name=value('concept-name').trim(),r=C.scoreMatch(ratings,hard);if(!name||r.score===null||!hard)throw Error('Isi nama, seluruh rating, dan verifikasi syarat wajib.');if(C.RUBRIC.some(([id])=>!(ratings[id]?.note||'').trim()))throw Error('Berikan alasan untuk setiap kriteria.');updateProject(await S.assess(p.id,{name:name.slice(0,120),ratings,score:r.score,hard},p.revision_no));ratings={};hard='';conceptName='';render();notify('Penilaian tersimpan.');break;}
  case 'saveRevision':{const request=value('rev-note').trim();if(!request)throw Error('Tuliskan permintaan revisi.');updateProject(await S.revision(p.id,{request:request.slice(0,2000),kind:value('rev-kind'),fee:0,status:'Dicatat'},p.revision_no));render();notify('Revisi dicatat.');break;}
  case 'changeOrder':dialog('<h2>Perubahan arah brief</h2>'+noteField('change-reason','Alasan perubahan','Apa yang berubah dari brief sebelumnya?')+field('change-fee','Biaya yang disepakati (Rp)','0','number','0')+'<label class="checks"><input id="change-agree" type="checkbox">Perubahan lingkup dan biaya sudah disepakati bersama klien.</label><p class="small">Versi yang disetujui sebelumnya tetap tersimpan. Tidak ada tagihan otomatis.</p><div class="actions">'+button('cancel','Batal')+button('confirmChange','Buat versi baru','primary')+'</div>');break;
  case 'confirmChange':{const reason=value('change-reason').trim(),fee=Number(value('change-fee'));if(!reason||!Number.isSafeInteger(fee)||fee<0||fee>1000000000||!document.getElementById('change-agree')?.checked)throw Error('Isi alasan, biaya valid dan konfirmasi kesepakatan.');updateProject(await S.reopen(p.id,reason.slice(0,2000),fee,p.revision_no));modal.close();tab='interview';step=0;render();notify('Versi baru dibuat. Tautan lama tidak berlaku; bagikan tautan baru.');break;}

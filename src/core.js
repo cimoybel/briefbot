@@ -146,6 +146,50 @@ const quotaStatus=p=>{
  const pct=limit>0?Math.min(100,Math.round((used/limit)*100)):0;
  return {planKey,planLabel:PLAN_QUOTAS[planKey].label,limit,used,remaining,pct,exhausted:limit>0&&remaining<=0,externalAiConnected:false};
 };
-const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,assistQuestion,PLAN_QUOTAS,quotaStatus,buildBrief,scoreMatch,markdown};
+const auditBriefAgainstConcept=(answers, hard, conceptName)=>{
+ const a=answers||{};
+ const antiNote=(a.anti_pattern?.note||'').toLowerCase();
+ const antiChoice=a.anti_pattern?.choice;
+ const paletteChoice=a.palette?.choice;
+ const stressChoice=a.stress_test?.choice;
+ const items=RUBRIC.map(([id,label,weight,desc])=>{
+  let suggested=4;
+  let basis='Mengacu pada brief terkunci.';
+  let flag='ok';
+  if(id==='goal'){
+   const note=(a.goal?.note||'').trim();
+   suggested=note.length>=25?4:3;
+   basis=note?'Selaras dengan tujuan: '+note.slice(0,90):'Catatan tujuan singkat; pastikan konsep menjawab masalah utama.';
+  }else if(id==='audience'){
+   suggested=a.audience?.choice!==undefined?4:3;
+   basis='Target: '+(QUESTIONS.find(q=>q.id==='audience')?.options?.[a.audience?.choice]?.[0]||'belum jelas');
+  }else if(id==='persona'){
+   suggested=a.persona?.choice!==undefined?4:3;
+   basis='Karakter: '+(QUESTIONS.find(q=>q.id==='persona')?.options?.[a.persona?.choice]?.[0]||'belum jelas');
+  }else if(id==='palette'){
+   if(paletteChoice===3){suggested=3;basis='Palet terbuka; perlu verifikasi kontras & arah warna.'}
+   else{suggested=4;basis='Bandingkan warna desain dengan arah palet terpilih.'}
+  }else if(id==='stress_test'){
+   suggested=stressChoice!==undefined?3:3;
+   basis='Periksa keterbacaan pada ukuran kecil / media prioritas.';
+  }else if(id==='anti_pattern'){
+   if(hard==='fail'){suggested=1;flag='warn';basis='Syarat wajib/pantangan ditandai gagal (perlu perbaikan).'}
+   else if(antiChoice===3&&antiNote.length<8){suggested=2;flag='warn';basis='Pantangan khusus belum terisi lengkap.'}
+   else{suggested=4;basis='Tidak ada pelanggaran pantangan yang tercatat di audit awal.'}
+  }
+  return {id,label,weight,desc,suggested,basis,flag};
+ });
+ const weightedSum=items.reduce((acc,it)=>acc+(it.weight*(it.suggested/5)),0);
+ return {
+  mode:'rule-based-draft',
+  externalAiConnected:false,
+  conceptName:(conceptName||'').trim()||'Konsep draf',
+  suggestedScore:Math.round(weightedSum),
+  hardStatus:hard||'unverified',
+  items,
+  disclaimer:'Draf evaluasi berbasis aturan (bukan skor AI vision eksternal). Desainer tetap memverifikasi & mengunci skor final.'
+ };
+};
+const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,assistQuestion,PLAN_QUOTAS,quotaStatus,auditBriefAgainstConcept,buildBrief,scoreMatch,markdown};
 if(typeof module!=='undefined')module.exports=core;else root.BriefCore=core;
 })(typeof window!=='undefined'?window:globalThis);
