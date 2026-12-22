@@ -6,13 +6,13 @@ const now=()=>new Date().toISOString();
 const copy=v=>JSON.parse(JSON.stringify(v));
 const sampleAnswers=Object.fromEntries(C.QUESTIONS.map((q,i)=>[q.id,{choice:[0,0,1,1,2,1,0,1,0,0][i],note:['Identitas lama kurang menonjol di rak; ingin lebih mudah dikenali.','Keluarga muda dan pekerja yang membeli kopi untuk dinikmati sehari-hari.','Kopi lokal yang diracik transparan, pelayanan personal.','Hangat seperti kedai lingkungan.','Nama harus mudah diingat.','Hindari warna neon.','Jangan memakai ikon cangkir generik.','Label botol 5 cm dan stiker kemasan.','Tidak ada logo induk.','Nadia, pemilik bisnis.'][i],defer:false}]));
 const expiry=()=>new Date(Date.now()+14*86400000).toISOString();
-const baseProject=(name,client)=>({id:uid(),token:uid(),token_expires_at:expiry(),revision_no:0,name,client,status:'draft',answers:{},version:1,approvals:[],assessments:[],revisions:[],created_at:now()});
+const baseProject=(name,client,planTier='project')=>({id:uid(),token:uid(),token_expires_at:expiry(),revision_no:0,plan_tier:planTier,ai_token_limit:planTier==='studio'?60000:planTier==='project'?50000:0,ai_tokens_used:0,ai_usage_log:[],name,client,status:'draft',answers:{},version:1,approvals:[],assessments:[],revisions:[],created_at:now()});
 const seed=()=>[{...baseProject('Kopi Ruang Sore','Ruang Sore'),answers:sampleAnswers}];
 let data=[];
 if(!cloud){
  try{data=JSON.parse(storage.getItem(KEY)||'null')}catch{data=null}
  if(!Array.isArray(data))data=seed();
- for(const p of data){if(!p.token_expires_at)p.token_expires_at=expiry();if(!Number.isInteger(p.revision_no))p.revision_no=0;}
+ for(const p of data){if(!p.token_expires_at)p.token_expires_at=expiry();if(!Number.isInteger(p.revision_no))p.revision_no=0;if(!p.plan_tier)p.plan_tier='project';if(!Number.isInteger(p.ai_token_limit))p.ai_token_limit=p.plan_tier==='studio'?60000:p.plan_tier==='project'?50000:0;if(!Number.isInteger(p.ai_tokens_used))p.ai_tokens_used=0;if(!Array.isArray(p.ai_usage_log))p.ai_usage_log=[];}
  storage.setItem(KEY,JSON.stringify(data));
 }
 // No auth token in localStorage. Remove v0.1's obsolete session if present.
@@ -35,7 +35,9 @@ const local={
  async assess(id,record,expected){const p=find(id);check(p,expected);if(p.status!=='locked')throw Error('Kunci brief dahulu.');p.assessments.push({...copy(record),version:p.version,at:now()});touch(p);return copy(p)},
  async revision(id,record,expected){const p=find(id);check(p,expected);if(p.status!=='locked')throw Error('Kunci brief dahulu.');p.revisions.push({...copy(record),id:uid(),version:p.version,at:now()});touch(p);return copy(p)},
  async rotate(id){const p=find(id);p.token=uid();p.token_expires_at=expiry();persist();return copy(p)},
- async revoke(id){const p=find(id);p.token_expires_at=now();persist();return copy(p)}
+ async revoke(id){const p=find(id);p.token_expires_at=now();persist();return copy(p)},
+ async recordAssistUsage(id,questionId,estimatedTokens){const p=find(id);const add=Math.max(0,Math.min(5000,Number(estimatedTokens)||0));const nextUsed=p.ai_tokens_used+add;if(p.ai_token_limit>0&&nextUsed>p.ai_token_limit)throw Error('Kuota token simulasi proyek habis. Gunakan mode lokal gratis atau tambah kuota.');p.ai_tokens_used=nextUsed;p.ai_usage_log.push({version:p.version,questionId,tokens:add,mode:'local-simulation',at:now()});touch(p);return copy(p)},
+ async setPlanQuota(id,planTier,tokenLimit){const p=find(id);const tier=['demo','project','studio'].includes(planTier)?planTier:'project';p.plan_tier=tier;p.ai_token_limit=Math.max(0,Math.min(500000,Number(tokenLimit)??0));persist();return copy(p)}
 };
 let session=null;
 async function request(op,body={}){

@@ -70,6 +70,11 @@ const markdown=p=>{
  buildBrief(p.answers).forEach(b=>{lines.push('## '+b.label,b.preference,b.direction,b.note?'Catatan: '+b.note:'',b.blocker?'[PERLU KONFIRMASI]':'','');});
  return lines.join('\n');
 };
+const PLAN_QUOTAS={
+ demo:{label:'Demo',price:0,credits:1,tokensPerProject:0,mode:'local-only'},
+ project:{label:'Per proyek',price:19000,credits:1,tokensPerProject:50000,mode:'ledger-ready'},
+ studio:{label:'Studio',price:79000,credits:5,tokensPerProject:60000,mode:'ledger-ready'}
+};
 const ASSIST_TEMPLATES={
  goal:{
   prompts:[
@@ -127,12 +132,20 @@ const assistQuestion=(q,choiceIndex,currentNote)=>{
   ? currentNote.trim()
   : (tpl?tpl.examples[0]:(opt?'Prioritas utama kami: '+opt[0]+' — '+opt[1]:'Jelaskan singkat prioritas utama Anda pada poin ini.'));
  return {
-  mode:'local-prototype',
+  mode:'local-rule-based',
   prompts:tpl?tpl.prompts:fallbackPrompts,
   examples:tpl?tpl.examples:[suggestion],
   suggestion
  };
 };
-const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,assistQuestion,buildBrief,scoreMatch,markdown};
+const quotaStatus=p=>{
+ const planKey=PLAN_QUOTAS[p?.plan_tier]?p.plan_tier:'demo';
+ const limit=Number.isFinite(p?.ai_token_limit)?Number(p.ai_token_limit):PLAN_QUOTAS[planKey].tokensPerProject;
+ const used=Number.isFinite(p?.ai_tokens_used)?Number(p.ai_tokens_used):0;
+ const remaining=Math.max(0,limit-used);
+ const pct=limit>0?Math.min(100,Math.round((used/limit)*100)):0;
+ return {planKey,planLabel:PLAN_QUOTAS[planKey].label,limit,used,remaining,pct,exhausted:limit>0&&remaining<=0,externalAiConnected:false};
+};
+const core={QUESTIONS,RUBRIC,validAnswer,blockers,complete,assistQuestion,PLAN_QUOTAS,quotaStatus,buildBrief,scoreMatch,markdown};
 if(typeof module!=='undefined')module.exports=core;else root.BriefCore=core;
 })(typeof window!=='undefined'?window:globalThis);
